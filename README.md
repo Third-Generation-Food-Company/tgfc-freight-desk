@@ -8,7 +8,9 @@ Sales requests a freight rate → the freight desk sends the RFQ to carriers →
 |---|---|
 | sales | submit requests, see the queue and prices, mark a quote booked |
 | freight | everything sales can, plus send RFQs, log bids, price, manage the carrier list |
-| admin | everything freight can, plus add/reset/deactivate users |
+| admin | everything freight can, plus delete any request |
+
+Accounts (add, reset a password, switch off or on) are managed on the PO Log app's Access page, by PO Log admins. The Users tab that used to be here moved there on Dec 31 2026.
 
 ## Files
 
@@ -47,7 +49,7 @@ Keep the app **public** on Streamlit's side: the app has its own login, and a "p
 
 **4. First sign-in**
 1. Open the app URL, sign in as the admin, set your own password.
-2. **Users** → add Gary (`garygoldberger50@gmail.com`, sales), Taylor (`taylor@thetgfc.com`, sales), Max (`max@thetgfc.com`, freight). Give each a temporary password; they'll be asked to choose their own the first time they sign in.
+2. Add everyone else on the PO Log app's Access page (Add an account), with a temporary password; they'll be asked to choose their own the first time they sign in.
 3. **Carriers** → add the carriers/brokers the freight desk sends RFQs to.
 4. Send everyone the app URL.
 
