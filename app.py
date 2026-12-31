@@ -205,7 +205,7 @@ def login_screen():
     if not db.fetchone("SELECT id FROM users LIMIT 1"):
         st.warning(
             "No users exist yet. Add ADMIN_EMAIL, ADMIN_PASSWORD and ADMIN_NAME to the app's secrets and reload — "
-            "that creates the first admin account, who then adds everyone else under Users."
+            "that creates the first admin account. Everyone else is added on the PO Log's Access page."
         )
         return
     c1, c2, c3 = st.columns([1, 1.2, 1])
@@ -668,46 +668,6 @@ def page_carriers(u):
                 st.rerun()
 
 
-def page_users(u):
-    st.subheader("Users")
-    st.caption("Sales can submit requests and see prices. Freight can also send RFQs, log bids and price. Admin can also manage users.")
-    with st.form("add_user", clear_on_submit=True):
-        c1, c2, c3, c4 = st.columns([2, 2.4, 1.3, 1.6])
-        name = c1.text_input("Name")
-        email = c2.text_input("Email")
-        role = c3.selectbox("Role", ["sales", "freight", "admin"])
-        temp = c4.text_input("Temporary password", help="They'll be asked to change it on first sign-in")
-        if st.form_submit_button("Add user", type="primary"):
-            if not name.strip() or "@" not in email or len(temp) < 6:
-                st.error("Name, a valid email and a temporary password of at least 6 characters are required.")
-            elif db.fetchone("SELECT id FROM users WHERE email=%s", (email.lower().strip(),)):
-                st.error("That email already has an account.")
-            else:
-                db.run("INSERT INTO users (email, name, role, password_hash, must_change) VALUES (%s,%s,%s,%s,%s)",
-                       (email.lower().strip(), name.strip(), role, hash_pw(temp), True))
-                st.success(f"Added {name}. Give them the temporary password — they'll set their own on first sign-in.")
-                st.rerun()
-    for x in db.fetchall("SELECT * FROM users ORDER BY role, name"):
-        with st.container(border=True):
-            a, b, c, d, e = st.columns([2, 2.6, 1.2, 1.4, 1.2])
-            a.markdown(f"**{esc(x['name'])}**" + ("" if db.as_bool(x["active"]) else " <span class='small'>(deactivated)</span>"), unsafe_allow_html=True)
-            b.markdown(esc(x["email"]))
-            c.markdown(x["role"])
-            if x["id"] != u["id"]:
-                if d.button("Reset password", key=f"rp{x['id']}"):
-                    st.session_state[f"resetting{x['id']}"] = True
-                if e.button("Deactivate" if db.as_bool(x["active"]) else "Reactivate", key=f"da{x['id']}"):
-                    db.run("UPDATE users SET active=%s WHERE id=%s", (not db.as_bool(x["active"]), x["id"]))
-                    st.rerun()
-                if st.session_state.get(f"resetting{x['id']}"):
-                    t = st.text_input("New temporary password", key=f"tp{x['id']}")
-                    if st.button("Save", key=f"ts{x['id']}") and len(t) >= 6:
-                        db.run("UPDATE users SET password_hash=%s, must_change=%s WHERE id=%s", (hash_pw(t), True, x["id"]))
-                        st.session_state.pop(f"resetting{x['id']}", None)
-                        st.success("Reset — they'll be asked to choose a new one on sign-in.")
-                        st.rerun()
-
-
 # ----------------------------------------------------------------------------- main
 def main():
     try:
@@ -729,8 +689,6 @@ def main():
     pages = ["New request", "Queue"]
     if u["role"] in ("freight", "admin"):
         pages.append("Carriers")
-    if u["role"] == "admin":
-        pages.append("Users")
     pages.append("My account")
     with st.sidebar:
         st.markdown(f"**{u['name']}**  \n<span class='small'>{u['email']}</span>", unsafe_allow_html=True)
@@ -746,8 +704,6 @@ def main():
         page_queue(u)
     elif page == "Carriers":
         page_carriers(u)
-    elif page == "Users":
-        page_users(u)
     else:
         change_password_screen(u)
 
